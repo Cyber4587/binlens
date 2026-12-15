@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateItem, evaluateScan } from '../src/engine/municipal-rules.js';
-import { SAMPLE_SCENES } from '../src/data/samples.js';
+import { evaluateItem, evaluateScan } from '../web/engine/municipal-rules.js';
+import { SAMPLE_SCENES } from '../web/data/samples.js';
 
 test('Black plastic switches cleanly across cities (SF/London landfill vs NYC/Tokyo recycle)', () => {
   const blackTray = {

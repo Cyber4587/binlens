@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import handler from '../api/analyze.js';
-import { SAMPLE_SCENES } from '../src/data/samples.js';
-import { evaluateScan } from '../src/engine/municipal-rules.js';
+import { SAMPLE_SCENES } from '../web/data/samples.js';
+import { evaluateScan } from '../web/engine/municipal-rules.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');

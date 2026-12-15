@@ -12,7 +12,7 @@ fs.mkdirSync(dist, { recursive: true });
 
 // Copy root HTML and asset directories
 fs.copyFileSync(path.join(root, 'index.html'), path.join(dist, 'index.html'));
-fs.cpSync(path.join(root, 'src'), path.join(dist, 'src'), { recursive: true });
+fs.cpSync(path.join(root, 'web'), path.join(dist, 'web'), { recursive: true });
 fs.cpSync(path.join(root, 'styles'), path.join(dist, 'styles'), { recursive: true });
 fs.cpSync(path.join(root, 'assets'), path.join(dist, 'assets'), { recursive: true });
 
