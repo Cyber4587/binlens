@@ -5,6 +5,15 @@ import { evaluateScan } from './engine/municipal-rules.js';
 const STORAGE_KEY = 'binlens_session_ledger_v1';
 const CUSTOM_CITY_KEY = 'binlens_custom_city_v1';
 
+function escapeHtml(val) {
+  return String(val ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
 const SCALE_TIERS = [
   { label: '1 Household (Weekly)', users: 1 },
   { label: '100-Unit Apartment', users: 100 },
@@ -216,10 +225,10 @@ function renderCityChips() {
       (c) => `
       <button
         class="btn city-chip ${c.id === state.cityId ? 'active' : ''}"
-        data-city="${c.id}"
-        title="${c.authority}"
+        data-city="${escapeHtml(c.id)}"
+        title="${escapeHtml(c.authority)}"
       >
-        ${c.shortName || c.name}
+        ${escapeHtml(c.shortName || c.name)}
       </button>
     `
     )
@@ -295,11 +304,11 @@ function renderCanvas() {
           style="top:${top};left:${left};width:${width};height:${height};"
           role="button"
           tabindex="0"
-          aria-label="${item.name}: ${item.binMeta.label}"
+          aria-label="${escapeHtml(item.name)}: ${escapeHtml(item.binMeta.label)}"
         >
           <span class="bbox-label ${labelPos}">
             <span class="bbox-dot"></span>
-            #${idx + 1} ${item.binMeta.short}
+            #${idx + 1} ${escapeHtml(item.binMeta.short)}
           </span>
         </div>
       `;
@@ -386,19 +395,19 @@ function renderVerdicts() {
           <article class="item-card ${selected}" data-item="${item.id}" data-bin="${item.bin}">
             <div class="item-top">
               <div>
-                <div class="item-name">#${idx + 1} · ${item.name}</div>
+                <div class="item-name">#${idx + 1} · ${escapeHtml(item.name)}</div>
                 <div class="item-tags">
-                  <span class="mono-tag">${item.resinCode || item.materialCategory}</span>
+                  <span class="mono-tag">${escapeHtml(item.resinCode || item.materialCategory)}</span>
                   <span class="mono-tag">${item.estimatedGrams}g · ${Math.round((item.confidence || 0.92) * 100)}%</span>
                   ${riskBadge}
                   ${diffHtml}
                 </div>
               </div>
-              <span class="bin-badge ${item.bin}">${item.binMeta.label}</span>
+              <span class="bin-badge ${escapeHtml(item.bin)}">${escapeHtml(item.binMeta.label)}</span>
             </div>
-            <div class="item-prep">${item.prepAction}</div>
+            <div class="item-prep">${escapeHtml(item.prepAction)}</div>
             ${splitHtml}
-            <div class="item-reason">${item.ruleReason}</div>
+            <div class="item-reason">${escapeHtml(item.ruleReason)}</div>
           </article>
         `;
       })
@@ -483,7 +492,13 @@ async function analyzeImageDataUrl(dataUrl, mimeType, label = 'Uploaded Photo') 
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ imageBase64: dataUrl, mimeType }),
     });
-    const data = await resp.json();
+    const rawBody = await resp.text();
+    let data = {};
+    try {
+      data = rawBody ? JSON.parse(rawBody) : {};
+    } catch {
+      throw new Error(`Server returned non-JSON response (HTTP ${resp.status}).`);
+    }
     if (!resp.ok) {
       throw new Error(data.error || `HTTP ${resp.status}`);
     }
@@ -501,7 +516,7 @@ async function analyzeImageDataUrl(dataUrl, mimeType, label = 'Uploaded Photo') 
       state.ledger.co2Grams += state.evaluation.summary.co2AvoidedGrams;
       saveLedger(state.ledger);
       renderSessionBar();
-  renderScaleProjector();
+      renderScaleProjector();
     }
 
     showToast(
@@ -685,6 +700,7 @@ function setCustomModalOpen(open) {
 function bindEvents() {
   const img = document.getElementById('vision-img');
   img.addEventListener('load', fitVisionFrame);
+  if (img.complete) requestAnimationFrame(fitVisionFrame);
   window.addEventListener('resize', fitVisionFrame);
 
   const fileInput = document.getElementById('file-input');
@@ -767,6 +783,7 @@ function bindEvents() {
     } else if (e.key === 'Escape') {
       setInspectorOpen(false);
       setCustomModalOpen(false);
+      stopWebcam();
     }
   });
 }

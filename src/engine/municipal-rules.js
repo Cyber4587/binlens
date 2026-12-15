@@ -212,7 +212,10 @@ export function evaluateItem(rawItem, cityOrId = 'sf') {
       if (city.acceptsPlasticFilmCurbside) {
         bin = 'recycle';
         contaminationRisk = 'none';
-        prepAction = 'Confirm clean/dry with プラ mark and place in separated Plastic Packaging collection bag.';
+        prepAction =
+          city.id === 'tokyo'
+            ? 'Confirm clean/dry with プラ mark and place in separated Plastic Packaging collection bag.'
+            : `Ensure film is clean and dry before placing in ${city.shortName || city.name}'s accepted curbside soft-plastic stream.`;
         ruleReason = `${city.authority}: Clean soft plastic packaging is collected separately for recycling.`;
         diverted = true;
       } else {
@@ -264,7 +267,7 @@ export function evaluateItem(rawItem, cityOrId = 'sf') {
       if (city.acceptsPaperCoffeeCups) {
         bin = 'recycle';
         contaminationRisk = 'none';
-        prepAction = 'Empty liquid completely; cup, sleeve, and #5 lid are all accepted in Seattle recycling.';
+        prepAction = `Empty liquid completely; cup, sleeve, and #5 lid are accepted in ${city.shortName || city.name} recycling.`;
         ruleReason = `${city.authority}: Accepts clean poly-coated paper hot cups alongside cardboard sleeves.`;
         diverted = true;
       } else {

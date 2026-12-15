@@ -72,7 +72,7 @@ const server = http.createServer(async (req, res) => {
     urlPath === '/'
       ? 'index.html'
       : urlPath === '/favicon.ico'
-      ? 'public/favicon.svg'
+      ? 'assets/favicon.svg'
       : urlPath.replace(/^\/+/, '')
   );
   if (safeRel.startsWith('..')) {

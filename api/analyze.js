@@ -1,4 +1,4 @@
-// Vercel Serverless Function (and local Node handler) for Gemini 2.5 Flash Vision
+// Vercel Serverless Function (and local Node handler) for Gemini 3.1 Flash Lite Vision
 // Uses native Structured JSON Output (responseSchema) + spatial [ymin, xmin, ymax, xmax] boxes
 
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
@@ -84,7 +84,13 @@ export default async function handler(req, res) {
   const apiKey = process.env.GEMINI_API_KEY;
   const demoMode = process.env.DEMO_MODE === 'true';
 
-  const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+  let body = {};
+  try {
+    body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+  } catch {
+    res.status(400).json({ error: 'Invalid JSON request body.' });
+    return;
+  }
   const { imageBase64, mimeType = 'image/jpeg' } = body;
 
   if (!imageBase64 || typeof imageBase64 !== 'string') {
