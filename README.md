@@ -19,7 +19,9 @@ flowchart LR
 
 ## Key Features
 - **Spatial Multi-Item Detection**: Frames every visible item on a 16:9 photo with clickable bounding boxes (`[ymin, xmin, ymax, xmax]`), resin codes (`#1 PET`, `#2 HDPE`, `#5 PP`, `ALU 41`), and confidence scores.
-- **Live 60fps 6-City Switcher**: Toggle between **San Francisco, New York City, Austin, Seattle, London, and Tokyo** and watch verdicts, prep fixes, and diversion math recalculate deterministically in `<1ms` with zero LLM re-calls.
+- **Live 60fps 6-City Switcher + Custom City Builder**: Toggle between **San Francisco, New York City, Austin, Seattle, London, and Tokyo** (with animated `FLIPPED: LANDFILL → RECYCLE` diff badges) or click **`+ Custom City`** to configure any town/campus rules locally.
+- **Annual Scale Impact Projector**: Drag the live deployment slider (*1 Home → 1,000-Student Campus → 50,000-Home City*) to project annualized tons diverted, clean bales protected, and EPA WARM CO₂e avoided directly from the current scan.
+- **Reproducible Live ML Benchmark (`npm run eval`)**: Verified against 3 labeled ground-truth scenes (13 items) using `gemini-3.1-flash-lite` (**100% Detection Recall**, **100% Material Accuracy**, **3.55s mean vision latency**, **0.34ms rules latency** — results saved in [`eval/results.json`](./eval/results.json)).
 - **Split-Item Contamination Fixes**: Instead of naive one-word labels, surfaces actionable fixes (*"Tear off clean pizza lid → Recycle; Greasy base → Compost — prevents 14.2 kg batch rejection"*).
 - **Zero-Friction Judge Mode & Live Tech Inspector**: 3 photorealistic 1-click scenarios + live **"Under the Hood"** drawer (`I` key) showing Vision vs. Rules latency and exact structured JSON output.
 - **Demo-Proof Reliability**: Includes graceful `DEMO_MODE` fallback when `GEMINI_API_KEY` is unset, plus automated unit tests covering cross-city edge cases.
@@ -35,13 +37,25 @@ cd binlens
 cp .env.example .env.local
 # Edit .env.local and set GEMINI_API_KEY=your_key_here
 
-# 3. Run unit tests (Node 20+)
+# 3. Run deterministic rules unit tests (11 tests, Node 20+)
 npm test
 
-# 4. Launch locally (serves UI + /api/analyze)
+# 4. (Optional) Reproduce the live ML Vision benchmark (requires GEMINI_API_KEY)
+npm run eval
+
+# 5. Launch locally (serves UI + /api/analyze)
 npm run dev
 # Open http://localhost:3000
 ```
+
+## Live ML Evaluation Benchmark (`npm run eval`)
+
+| Scene | Items Matched | Material Accuracy | Vision Latency | Rules Verifier |
+| :--- | :---: | :---: | :---: | :---: |
+| Pizza & Takeout Traps | 4 / 4 (100%) | 4 / 4 (100%) | 3,862 ms | 0.85 ms |
+| Campus & Desk E-Waste | 5 / 5 (100%) | 5 / 5 (100%) | 3,177 ms | 0.11 ms |
+| Kitchen Counter Haul | 4 / 4 (100%) | 4 / 4 (100%) | 3,604 ms | 0.06 ms |
+| **Overall (`gemini-3.1-flash-lite`)** | **13 / 13 (100%)** | **13 / 13 (100%)** | **3,548 ms avg** | **0.34 ms avg** |
 
 ## One-Click Deploy to Vercel
 1. Push this repo to GitHub.

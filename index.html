@@ -68,6 +68,7 @@
       <div class="strip-group">
         <span class="strip-label">Municipal Rules (Live 60fps):</span>
         <div id="city-chips" class="strip-group"></div>
+        <button id="btn-custom-city" class="btn city-chip" title="Configure your own town or campus rules">+ Custom City</button>
       </div>
     </section>
 
@@ -137,12 +138,39 @@
           <div class="kpi-card">
             <div class="kpi-label">CO₂e Avoided</div>
             <div id="kpi-co2" class="kpi-val sky">455 g</div>
-            <div class="kpi-sub">EPA WARM lifecycle model</div>
+            <div id="kpi-co2-sub" class="kpi-sub">EPA WARM lifecycle model</div>
           </div>
           <div class="kpi-card">
             <div class="kpi-label">Rules Engine Speed</div>
             <div id="kpi-latency" class="kpi-val emerald">0.24 ms</div>
             <div id="kpi-mode" class="kpi-sub">Deterministic verifier</div>
+          </div>
+        </div>
+
+        <!-- Scale Impact Projector (Annualized Real-World Deployment Impact) -->
+        <div class="scale-card" aria-label="Annual Scale Impact Projector">
+          <div class="scale-head">
+            <span class="scale-title">Annual Impact Projector (If Deployed At Scale)</span>
+            <span id="scale-tier-badge" class="scale-tier-badge">1,000-Student Campus</span>
+          </div>
+          <div class="scale-slider-row">
+            <span class="panel-meta">1 Home</span>
+            <input id="scale-slider" type="range" min="0" max="4" step="1" value="2" aria-label="Deployment scale tier" />
+            <span class="panel-meta">50k City</span>
+          </div>
+          <div class="scale-metrics">
+            <div class="scale-stat">
+              <div id="scale-diverted" class="scale-stat-val">14.6 tons/yr</div>
+              <div class="scale-stat-lbl">Waste Diverted Annually</div>
+            </div>
+            <div class="scale-stat">
+              <div id="scale-batches" class="scale-stat-val">1,570 tons/yr</div>
+              <div class="scale-stat-lbl">Clean Bales Protected</div>
+            </div>
+            <div class="scale-stat">
+              <div id="scale-co2" class="scale-stat-val">23.7 tCO₂e/yr</div>
+              <div class="scale-stat-lbl">Emissions Avoided (EPA WARM)</div>
+            </div>
           </div>
         </div>
       </section>
@@ -199,6 +227,24 @@
     </div>
 
     <div>
+      <div class="panel-meta" style="margin-bottom: 6px;">REPRODUCIBLE ML BENCHMARK (npm run eval · 13 ITEMS)</div>
+      <div class="bench-grid">
+        <div class="bench-cell">
+          <div id="bench-recall" class="bench-val">—</div>
+          <div class="bench-lbl">Detection Recall</div>
+        </div>
+        <div class="bench-cell">
+          <div id="bench-mat" class="bench-val">—</div>
+          <div class="bench-lbl">Material Accuracy</div>
+        </div>
+        <div class="bench-cell">
+          <div id="bench-lat" class="bench-val">—</div>
+          <div class="bench-lbl">Mean Latency</div>
+        </div>
+      </div>
+    </div>
+
+    <div>
       <div class="panel-meta" style="margin-bottom: 6px;">ANTI-WRAPPER MOATS VERIFIED</div>
       <div class="moat-grid">
         <span class="moat-pill">Live Camera + Upload</span>
@@ -213,6 +259,42 @@
       <pre id="insp-json" class="code-block"></pre>
     </div>
   </aside>
+
+  <!-- Custom City Rule Builder Modal -->
+  <div id="custom-city-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Custom Municipal Rules Builder">
+    <div class="modal-card">
+      <div class="panel-header" style="margin-bottom: 0;">
+        <h2 class="panel-title">Build Your Local City / Campus Rules</h2>
+        <button id="btn-close-custom" class="btn btn-ghost">Close</button>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="custom-city-name">City or Campus Name</label>
+        <input id="custom-city-name" class="text-input" type="text" placeholder="e.g., Chicago, IL or State University Campus" value="My Local City" />
+      </div>
+      <div class="toggle-list">
+        <label class="toggle-row">
+          <span>Curbside Organics / Compost Bin (accepts greasy pizza base &amp; food)</span>
+          <input id="chk-compost" type="checkbox" checked />
+        </label>
+        <label class="toggle-row">
+          <span>Accepts Rigid Black Plastic Containers (#5/#6)</span>
+          <input id="chk-black" type="checkbox" />
+        </label>
+        <label class="toggle-row">
+          <span>Accepts Poly-Lined Paper Coffee Cups in Recycling</span>
+          <input id="chk-cups" type="checkbox" />
+        </label>
+        <label class="toggle-row">
+          <span>Accepts Clean Soft Plastic Film / Bags Curbside</span>
+          <input id="chk-film" type="checkbox" />
+        </label>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 8px;">
+        <button id="btn-cancel-custom" class="btn">Cancel</button>
+        <button id="btn-save-custom" class="btn btn-primary">Apply Local Rules Live</button>
+      </div>
+    </div>
+  </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 

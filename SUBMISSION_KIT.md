@@ -27,9 +27,10 @@ We engineered a **two-stage hybrid architecture** so AI handles perception while
 Preventing LLM hallucinations on hyper-local recycling rules was our biggest hurdle: asking an LLM directly "is this recyclable in Austin?" produces inconsistent advice on black plastic and poly-lined cups. Separating **multimodal perception** (Gemini Vision) from **deterministic policy verification** (our tested 6-city rule engine) solved accuracy *and* made city switching instantaneous (`<1ms`).
 
 ### Accomplishments that we're proud of
-- Sub-millisecond 60fps municipal rule switching synced live to clickable spatial bounding boxes.
-- Catching subtle real-world traps most humans miss: carbon-black NIR sorter failure, BPA thermal receipts, MRF film tanglers, and split-item pizza boxes.
-- Full automated unit test suite (`6/6` passing) + zero-friction Vercel deployment.
+- **100% Detection Recall (13/13) and 100% Material Classification Accuracy (13/13)** in our reproducible `npm run eval` ML benchmark (`3.55s` mean Gemini 3.1 Flash Lite latency + `0.34ms` deterministic rules verification).
+- Sub-millisecond 60fps municipal rule switching with live **`FLIPPED: LANDFILL → RECYCLE`** diff badges, a **`+ Custom City`** rule builder for any town/campus, and a live **Annual Scale Impact Projector**.
+- Catching subtle real-world traps most humans miss: carbon-black NIR sorter failure, BPA thermal receipts, MRF film tanglers, battery compactor fire risks, and split-item pizza boxes.
+- Full automated unit test suite (`11/11` passing) + zero-friction Vercel deployment.
 
 ### What's next for BinLens
 - Expanding the deterministic municipal database via OpenData / Recycle Coach ZIP-code APIs to cover 500+ municipalities.

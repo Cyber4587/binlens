@@ -50,12 +50,22 @@ export const BIN_META = {
   },
 };
 
+function resolveCity(cityOrId) {
+  if (cityOrId && typeof cityOrId === 'object' && cityOrId.id) {
+    return {
+      ...CITIES.sf,
+      ...cityOrId,
+    };
+  }
+  return CITIES[cityOrId] || CITIES.sf;
+}
+
 /**
  * Deterministically evaluates a single detected item against a specific city's MRF rules.
- * Guarantees zero LLM hallucination on local municipal eligibility and contamination hazards.
+ * Accepts either a preset cityId string or a custom municipal profile object.
  */
-export function evaluateItem(rawItem, cityId = 'sf') {
-  const city = CITIES[cityId] || CITIES.sf;
+export function evaluateItem(rawItem, cityOrId = 'sf') {
+  const city = resolveCity(cityOrId);
   const mat = (rawItem.materialCategory || 'composite').toLowerCase();
   const contamination = (rawItem.contamination || 'none').toLowerCase();
   const weightGrams = Math.max(5, Number(rawItem.estimatedGrams) || 40);
@@ -320,9 +330,10 @@ export function evaluateItem(rawItem, cityId = 'sf') {
 /**
  * Evaluates a full list of detected items for a given city and computes aggregate waste impact metrics.
  */
-export function evaluateScan(rawItems, cityId = 'sf') {
+export function evaluateScan(rawItems, cityOrId = 'sf') {
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
-  const items = (rawItems || []).map((item) => evaluateItem(item, cityId));
+  const city = resolveCity(cityOrId);
+  const items = (rawItems || []).map((item) => evaluateItem(item, city));
 
   let totalGrams = 0;
   let divertedGrams = 0;
@@ -347,7 +358,7 @@ export function evaluateScan(rawItems, cityId = 'sf') {
   const rulesLatencyMs = Number(Math.max(0.05, t1 - t0).toFixed(2));
 
   return {
-    city: CITIES[cityId] || CITIES.sf,
+    city,
     items,
     summary: {
       itemCount: items.length,

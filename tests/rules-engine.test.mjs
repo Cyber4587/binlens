@@ -96,3 +96,25 @@ test('evaluateScan computes valid aggregate CO2e, diversion rate, and sub-5ms la
   assert.ok(report.summary.batchSavedKg > 0);
   assert.ok(report.rulesLatencyMs >= 0);
 });
+
+test('Custom city profile dynamically overrides default municipal rules', () => {
+  const customTown = {
+    id: 'custom-campus',
+    name: 'State Campus Zero-Waste',
+    shortName: 'State Campus',
+    authority: 'Custom Campus MRF Profile',
+    hasCurbsideCompost: false,
+    acceptsBlackPlastic: true,
+    acceptsPaperCoffeeCups: true,
+    acceptsPlasticFilmCurbside: true,
+    acceptsGreasyCardboardInCompost: false,
+  };
+
+  const blackTray = SAMPLE_SCENES[0].items[3];
+  const coffeeCup = SAMPLE_SCENES[1].items[1];
+  const pizzaBox = SAMPLE_SCENES[0].items[0];
+
+  assert.equal(evaluateItem(blackTray, customTown).bin, 'recycle');
+  assert.equal(evaluateItem(coffeeCup, customTown).bin, 'recycle');
+  assert.equal(evaluateItem(pizzaBox, customTown).splitParts[1].bin, 'landfill');
+});

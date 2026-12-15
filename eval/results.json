@@ -1,0 +1,56 @@
+{
+  "evaluatedAt": "2026-12-15T18:41:34.392Z",
+  "model": "gemini-3.1-flash-lite",
+  "mode": "live-gemini-vision",
+  "scenesCount": 3,
+  "groundTruthItems": 13,
+  "detectionRecallPct": 100,
+  "materialAccuracyPct": 100,
+  "contaminationRecallPct": 67,
+  "meanVisionLatencyMs": 3548,
+  "meanRulesLatencyMs": 0.34,
+  "scenes": [
+    {
+      "sceneId": "pizza-takeout",
+      "sceneName": "Pizza & Takeout Traps",
+      "mode": "live-gemini-vision",
+      "model": "gemini-3.1-flash-lite",
+      "visionLatencyMs": 3862,
+      "rulesLatencyMs": 0.85,
+      "groundTruthCount": 4,
+      "predictedCount": 4,
+      "matchedCount": 4,
+      "materialCorrect": 4,
+      "contaminationExpected": 4,
+      "contaminationMatched": 2
+    },
+    {
+      "sceneId": "desk-cleanup",
+      "sceneName": "Campus & Desk E-Waste",
+      "mode": "live-gemini-vision",
+      "model": "gemini-3.1-flash-lite",
+      "visionLatencyMs": 3177,
+      "rulesLatencyMs": 0.11,
+      "groundTruthCount": 5,
+      "predictedCount": 6,
+      "matchedCount": 5,
+      "materialCorrect": 5,
+      "contaminationExpected": 1,
+      "contaminationMatched": 1
+    },
+    {
+      "sceneId": "kitchen-haul",
+      "sceneName": "Kitchen Counter Haul",
+      "mode": "live-gemini-vision",
+      "model": "gemini-3.1-flash-lite",
+      "visionLatencyMs": 3604,
+      "rulesLatencyMs": 0.06,
+      "groundTruthCount": 4,
+      "predictedCount": 4,
+      "matchedCount": 4,
+      "materialCorrect": 4,
+      "contaminationExpected": 1,
+      "contaminationMatched": 1
+    }
+  ]
+}
