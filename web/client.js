@@ -788,6 +788,37 @@ function bindEvents() {
   });
 }
 
+function applyInitialUrlParams() {
+  const params = new URLSearchParams(window.location.search);
+  const sceneParam = params.get('scene');
+  if (sceneParam) {
+    const found = SAMPLE_SCENES.find((s) => s.id === sceneParam);
+    if (found) {
+      state.activeSampleId = found.id;
+      state.sceneTitle = found.name;
+      state.sceneSubtitle = found.subtitle;
+      state.imageUrl = found.imageUrl;
+      state.visionModel = found.visionModel;
+      state.visionLatencyMs = found.visionLatencyMs;
+      state.rawItems = found.items;
+      state.selectedItemId = found.items[0]?.id || null;
+    }
+  }
+  const cityParam = params.get('city');
+  const compareFrom = params.get('compareFrom');
+  if (compareFrom && CITIES[compareFrom] && cityParam && CITIES[cityParam] && compareFrom !== cityParam) {
+    state.cityId = compareFrom;
+    recomputeAndRender();
+    switchCity(cityParam);
+  } else {
+    if (cityParam && CITIES[cityParam]) state.cityId = cityParam;
+    recomputeAndRender();
+  }
+  if (params.get('inspector') === '1') {
+    setInspectorOpen(true);
+  }
+}
+
 bindEvents();
-recomputeAndRender();
+applyInitialUrlParams();
 loadBenchmarkMetrics();

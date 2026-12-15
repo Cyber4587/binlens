@@ -3,6 +3,14 @@
 > **Live Demo:** [https://binlens.vercel.app](https://binlens.vercel.app) · **Arbiter Hacks V1 · Theme Track: Rethinking Waste**
 > Stop *"wishcycling"* contamination before it hits the bin — pairing **Gemini 3.1 Flash Lite Multimodal Vision** (spatial bounding boxes + contamination detection) with a **6-City Deterministic Municipal Rules Verifier** that recalculates bin verdicts, split-item prep fixes, and EPA WARM CO₂e impact in `<1ms`.
 
+## Visual Tour
+
+![BinLens Annotated Spatial Vision — San Francisco Rules](./docs/01-hero-pizza-traps.png)
+
+| Live 60fps City Flip (SF → NYC in `0.1 ms`) | Under the Hood · ML & Rules Inspector (`100%` Eval) |
+| :---: | :---: |
+| ![Live City Flip](./docs/02-city-flip-nyc.png) | ![ML & Rules Inspector](./docs/03-ml-inspector.png) |
+
 ## The Waste Problem & Measurable Impact
 Over **25% of residential recycling** is rejected at Materials Recovery Facilities (MRFs) and landfilled due to *"wishcycling"* contamination: greasy pizza boxes ruining paper bales, black plastic trays invisible to near-infrared (NIR) optical sorters, grocery bags tangling mechanical star-screens, and hidden AA/lithium batteries sparking facility fires. Worse, municipal rules conflict sharply across cities—a poly-coated coffee cup is recyclable in Seattle, rejected in NYC, and black plastic is accepted in NYC/Tokyo but rejected in San Francisco, Austin, and London. **BinLens** prevents contamination at the moment of disposal and measures success via four concrete metrics per scan: **Diversion Rate (%)**, **Contamination Batch Weight Saved (kg)**, **Lifecycle CO₂e Avoided (g, EPA WARM factors)**, and exportable **Municipal Audit CSV** logs.
 
