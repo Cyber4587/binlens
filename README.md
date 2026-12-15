@@ -1,6 +1,6 @@
 # BinLens — Contamination-Proof Recycling Vision & Municipal Rules Engine
 
-> **Live Demo:** [https://binlens.vercel.app](https://binlens.vercel.app) · **Arbiter Hacks V1 · Theme Track: Rethinking Waste**
+> **Live Demo:** [https://binlens.vercel.app](https://binlens.vercel.app) · **Demo Video (2:19):** [https://youtu.be/iMAAfOh-X0g](https://youtu.be/iMAAfOh-X0g) · **Arbiter Hacks V1 · Theme Track: Rethinking Waste**
 > Stop *"wishcycling"* contamination before it hits the bin — pairing **Gemini 3.1 Flash Lite Multimodal Vision** (spatial bounding boxes + contamination detection) with a **6-City Deterministic Municipal Rules Verifier** that recalculates bin verdicts, split-item prep fixes, and EPA WARM CO₂e impact in `<1ms`.
 
 ## Visual Tour

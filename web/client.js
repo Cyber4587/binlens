@@ -804,6 +804,16 @@ function applyInitialUrlParams() {
       state.selectedItemId = found.items[0]?.id || null;
     }
   }
+  const scaleParam = params.get('scale');
+  if (scaleParam !== null && !Number.isNaN(Number(scaleParam))) {
+    state.scaleTierIndex = Math.max(0, Math.min(SCALE_TIERS.length - 1, Number(scaleParam)));
+    const slider = document.getElementById('scale-slider');
+    if (slider) slider.value = String(state.scaleTierIndex);
+  }
+  const selectParam = params.get('select');
+  if (selectParam && state.rawItems[Number(selectParam)]) {
+    state.selectedItemId = state.rawItems[Number(selectParam)].id;
+  }
   const cityParam = params.get('city');
   const compareFrom = params.get('compareFrom');
   if (compareFrom && CITIES[compareFrom] && cityParam && CITIES[cityParam] && compareFrom !== cityParam) {
@@ -816,6 +826,12 @@ function applyInitialUrlParams() {
   }
   if (params.get('inspector') === '1') {
     setInspectorOpen(true);
+  }
+  if (params.get('customModal') === '1') {
+    setCustomModalOpen(true);
+  }
+  if (params.get('scrollBottom') === '1') {
+    requestAnimationFrame(() => window.scrollTo(0, document.body.scrollHeight));
   }
 }
 
