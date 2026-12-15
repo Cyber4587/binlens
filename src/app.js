@@ -302,17 +302,54 @@ async function analyzeImageDataUrl(dataUrl, mimeType, label = 'Uploaded Photo') 
   }
 }
 
-function handleFile(file) {
+function compressImageFile(file, maxDim = 1280) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const scale = maxDim / Math.max(width, height);
+          width = Math.round(width * scale);
+          height = Math.round(height * scale);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        URL.revokeObjectURL(url);
+        resolve({ dataUrl, mimeType: 'image/jpeg' });
+      } catch (e) {
+        URL.revokeObjectURL(url);
+        reject(e);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      // Fallback to FileReader for unusual formats
+      const reader = new FileReader();
+      reader.onload = () => resolve({ dataUrl: reader.result, mimeType: file.type || 'image/jpeg' });
+      reader.onerror = () => reject(new Error('Could not read image file.'));
+      reader.readAsDataURL(file);
+    };
+    img.src = url;
+  });
+}
+
+async function handleFile(file) {
   if (!file || !file.type.startsWith('image/')) {
     showToast('Please choose an image file (JPG, PNG, WebP).');
     return;
   }
   stopWebcam();
-  const reader = new FileReader();
-  reader.onload = () => {
-    analyzeImageDataUrl(reader.result, file.type, file.name);
-  };
-  reader.readAsDataURL(file);
+  try {
+    const { dataUrl, mimeType } = await compressImageFile(file);
+    analyzeImageDataUrl(dataUrl, mimeType, file.name);
+  } catch (err) {
+    showToast(err.message || 'Could not load image file.');
+  }
 }
 
 async function startWebcam() {

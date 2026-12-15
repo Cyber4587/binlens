@@ -131,85 +131,93 @@ export default async function handler(req, res) {
   }
 
   const cleanBase64 = imageBase64.replace(/^data:[^;]+;base64,/, '');
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 22000);
+  const candidateModels = [...new Set([GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-2.0-flash'])];
+  let lastError = 'Vision analysis failed.';
 
-  try {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal: controller.signal,
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              { text: 'Analyze every waste/packaging item in this image and return bounding boxes and contamination metadata.' },
-              {
-                inlineData: {
-                  mimeType,
-                  data: cleanBase64,
+  for (const modelName of candidateModels) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 22000);
+    try {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                { text: 'Analyze every waste/packaging item in this image and return bounding boxes and contamination metadata.' },
+                {
+                  inlineData: {
+                    mimeType,
+                    data: cleanBase64,
+                  },
                 },
-              },
-            ],
+              ],
+            },
+          ],
+          generationConfig: {
+            temperature: 0.15,
+            responseMimeType: 'application/json',
+            responseSchema: RESPONSE_SCHEMA,
           },
-        ],
-        generationConfig: {
-          temperature: 0.15,
-          responseMimeType: 'application/json',
-          responseSchema: RESPONSE_SCHEMA,
-        },
-      }),
-    });
+        }),
+      });
 
-    clearTimeout(timeout);
+      clearTimeout(timeout);
 
-    if (!response.ok) {
-      const errText = await response.text();
-      res.status(502).json({
-        error: `Gemini Vision API error (${response.status})`,
-        details: errText.slice(0, 300),
+      if (!response.ok) {
+        const errText = await response.text();
+        lastError = `Gemini Vision API error (${response.status} on ${modelName}): ${errText.slice(0, 220)}`;
+        if (response.status === 404 || response.status === 429) continue;
+        res.status(502).json({ error: lastError });
+        return;
+      }
+
+      const payload = await response.json();
+      const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawText) {
+        lastError = `Empty structured response from ${modelName}.`;
+        continue;
+      }
+
+      const parsed = JSON.parse(rawText);
+      const items = (parsed.items || []).slice(0, 8).map((item, idx) => ({
+        id: `live-${idx + 1}`,
+        name: String(item.name || 'Detected Item'),
+        materialCategory: String(item.materialCategory || 'composite'),
+        resinCode: String(item.resinCode || 'Unmarked'),
+        contamination: String(item.contamination || 'none'),
+        hasStraw: Boolean(item.hasStraw),
+        isThermalReceipt: Boolean(item.isThermalReceipt),
+        estimatedGrams: Math.max(5, Math.round(Number(item.estimatedGrams) || 40)),
+        confidence: Math.max(0.5, Math.min(0.99, Number(item.confidence) || 0.9)),
+        box: clampBox(item.box),
+      }));
+
+      res.status(200).json({
+        mode: 'live-gemini-vision',
+        model: modelName,
+        visionLatencyMs: Date.now() - t0,
+        sceneSummary: parsed.sceneSummary || `Detected ${items.length} items via ${modelName}.`,
+        items,
       });
       return;
+    } catch (err) {
+      clearTimeout(timeout);
+      const isTimeout = err?.name === 'AbortError';
+      lastError = isTimeout
+        ? 'Vision analysis timed out after 22s — please retry or use a smaller photo.'
+        : `Vision analysis failed: ${err?.message || 'Unknown error'}`;
+      if (isTimeout) {
+        res.status(504).json({ error: lastError });
+        return;
+      }
     }
-
-    const payload = await response.json();
-    const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) {
-      res.status(502).json({ error: 'Empty structured response from Gemini Vision.' });
-      return;
-    }
-
-    const parsed = JSON.parse(rawText);
-    const items = (parsed.items || []).slice(0, 8).map((item, idx) => ({
-      id: `live-${idx + 1}`,
-      name: String(item.name || 'Detected Item'),
-      materialCategory: String(item.materialCategory || 'composite'),
-      resinCode: String(item.resinCode || 'Unmarked'),
-      contamination: String(item.contamination || 'none'),
-      hasStraw: Boolean(item.hasStraw),
-      isThermalReceipt: Boolean(item.isThermalReceipt),
-      estimatedGrams: Math.max(5, Math.round(Number(item.estimatedGrams) || 40)),
-      confidence: Math.max(0.5, Math.min(0.99, Number(item.confidence) || 0.9)),
-      box: clampBox(item.box),
-    }));
-
-    res.status(200).json({
-      mode: 'live-gemini-vision',
-      model: GEMINI_MODEL,
-      visionLatencyMs: Date.now() - t0,
-      sceneSummary: parsed.sceneSummary || `Detected ${items.length} items via ${GEMINI_MODEL}.`,
-      items,
-    });
-  } catch (err) {
-    clearTimeout(timeout);
-    const isTimeout = err?.name === 'AbortError';
-    res.status(isTimeout ? 504 : 500).json({
-      error: isTimeout
-        ? 'Vision analysis timed out after 22s — please retry or use a 1-click sample.'
-        : `Vision analysis failed: ${err?.message || 'Unknown error'}`,
-    });
   }
+
+  res.status(502).json({ error: lastError });
 }
