@@ -35,6 +35,12 @@
       </div>
 
       <div class="topbar-actions">
+        <button id="btn-toggle-boxes" class="btn btn-ghost" title="Show or hide spatial bounding boxes (B)">
+          Boxes: ON
+        </button>
+        <button id="btn-copy-summary" class="btn btn-ghost" title="Copy sorting summary to clipboard">
+          Copy Summary
+        </button>
         <button id="btn-export-csv" class="btn" title="Export full sorting & CO2e audit as CSV">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -95,9 +101,11 @@
         </div>
 
         <div id="vision-stage" class="vision-stage" title="Drop any photo of waste/packaging here to analyze">
-          <img id="vision-img" class="vision-img" src="./public/samples/pizza-takeout.jpg" alt="Waste items analyzed by BinLens" />
+          <div id="vision-frame" class="vision-frame">
+            <img id="vision-img" class="vision-img" src="./public/samples/pizza-takeout.jpg" alt="Waste items analyzed by BinLens" />
+            <div id="overlay-layer" class="overlay-layer"></div>
+          </div>
           <video id="webcam-video" class="webcam-video" autoplay playsinline muted></video>
-          <div id="overlay-layer" class="overlay-layer"></div>
 
           <div class="webcam-bar">
             <button id="btn-snap" class="btn btn-primary">Snap &amp; Analyze</button>
@@ -108,6 +116,11 @@
             <div class="scan-line"></div>
             <div id="scan-status" class="scan-status-pill">Running Gemini Vision + Municipal Rules Verifier…</div>
           </div>
+        </div>
+
+        <div class="session-bar" id="session-bar">
+          <span id="session-stats">Session Ledger: <strong>0</strong> live scans · <strong>0g</strong> diverted · <strong>0g</strong> CO₂e avoided</span>
+          <button id="btn-retry-scan" class="btn btn-ghost" style="padding: 4px 9px; font-size: 0.72rem; display: none;">Retry Live Scan</button>
         </div>
 
         <div class="impact-strip" id="impact-strip">
@@ -176,8 +189,8 @@
     <div style="display: flex; flex-direction: column; gap: 8px;">
       <div class="panel-meta">TWO-STAGE HYBRID ARCHITECTURE</div>
       <div class="arch-node">
-        <strong>1. MULTIMODAL VISION (/api/analyze · Gemini 2.5 Flash)</strong>
-        Native JSON Schema structured output extracting material resin codes, visible contamination, weight estimates &amp; normalized [ymin, xmin, ymax, xmax] coordinates.
+        <strong>1. MULTIMODAL VISION (/api/analyze · Gemini 3.1 Flash Lite)</strong>
+        Native JSON Schema structured output extracting material resin codes, visible contamination, weight estimates &amp; normalized [ymin, xmin, ymax, xmax] coordinates with automatic multi-model failover.
       </div>
       <div class="arch-node">
         <strong>2. DETERMINISTIC MUNICIPAL VERIFIER (src/engine/municipal-rules.js)</strong>

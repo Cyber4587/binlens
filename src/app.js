@@ -2,18 +2,47 @@ import { CITY_LIST, CITIES } from './data/cities.js';
 import { SAMPLE_SCENES } from './data/samples.js';
 import { evaluateScan } from './engine/municipal-rules.js';
 
+const STORAGE_KEY = 'binlens_session_ledger_v1';
+
+function loadLedger() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { scans: 0, divertedGrams: 0, co2Grams: 0 };
+    const parsed = JSON.parse(raw);
+    return {
+      scans: Number(parsed.scans) || 0,
+      divertedGrams: Number(parsed.divertedGrams) || 0,
+      co2Grams: Number(parsed.co2Grams) || 0,
+    };
+  } catch {
+    return { scans: 0, divertedGrams: 0, co2Grams: 0 };
+  }
+}
+
+function saveLedger(ledger) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(ledger));
+  } catch {
+    // ignore private browsing quota errors
+  }
+}
+
 const state = {
   cityId: 'sf',
   activeSampleId: SAMPLE_SCENES[0].id,
   sceneTitle: SAMPLE_SCENES[0].name,
   sceneSubtitle: SAMPLE_SCENES[0].subtitle,
   imageUrl: SAMPLE_SCENES[0].imageUrl,
+  lastUploadedPayload: null, // { dataUrl, mimeType, label } for 1-click Retry Live Scan
   visionModel: SAMPLE_SCENES[0].visionModel,
   visionLatencyMs: SAMPLE_SCENES[0].visionLatencyMs,
   rawItems: SAMPLE_SCENES[0].items,
   selectedItemId: SAMPLE_SCENES[0].items[0].id,
+  showBoxes: true,
+  changedMap: {}, // itemId -> { from: 'LANDFILL', to: 'RECYCLE' }
   evaluation: null,
   camStream: null,
+  ledger: loadLedger(),
 };
 
 function showToast(msg) {
@@ -21,7 +50,15 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => el.classList.remove('show'), 2500);
+  showToast._t = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+function renderSessionBar() {
+  const { scans, divertedGrams, co2Grams } = state.ledger;
+  document.getElementById('session-stats').innerHTML =
+    `Session Ledger: <strong>${scans}</strong> live ${scans === 1 ? 'scan' : 'scans'} · <strong>${divertedGrams}g</strong> diverted · <strong>${co2Grams}g</strong> CO₂e avoided`;
+  const retryBtn = document.getElementById('btn-retry-scan');
+  retryBtn.style.display = state.lastUploadedPayload ? 'inline-flex' : 'none';
 }
 
 function renderSampleChips() {
@@ -44,6 +81,8 @@ function renderSampleChips() {
       if (!scene) return;
       stopWebcam();
       state.activeSampleId = scene.id;
+      state.lastUploadedPayload = null;
+      state.changedMap = {};
       state.sceneTitle = scene.name;
       state.sceneSubtitle = scene.subtitle;
       state.imageUrl = scene.imageUrl;
@@ -75,22 +114,77 @@ function renderCityChips() {
     btn.addEventListener('click', () => {
       const nextCity = btn.dataset.city;
       if (!CITIES[nextCity] || nextCity === state.cityId) return;
+
+      // Capture previous bin verdicts to highlight exact cross-city flips!
+      const prevBins = {};
+      if (state.evaluation?.items) {
+        for (const it of state.evaluation.items) {
+          prevBins[it.id] = it.binMeta.short;
+        }
+      }
+
       state.cityId = nextCity;
-      recomputeAndRender({ pulse: true });
-      showToast(`Switched rules to ${CITIES[nextCity].name} (${state.evaluation.rulesLatencyMs} ms)`);
+      const nextEval = evaluateScan(state.rawItems, state.cityId);
+      const changed = {};
+      for (const it of nextEval.items) {
+        if (prevBins[it.id] && prevBins[it.id] !== it.binMeta.short) {
+          changed[it.id] = { from: prevBins[it.id], to: it.binMeta.short };
+        }
+      }
+      state.changedMap = changed;
+      state.evaluation = nextEval;
+
+      renderSampleChips();
+      renderCityChips();
+      renderCanvas();
+      renderVerdicts();
+      pulseKpis();
+
+      const flipCount = Object.keys(changed).length;
+      showToast(
+        flipCount > 0
+          ? `${CITIES[nextCity].shortName}: ${flipCount} ${flipCount === 1 ? 'verdict' : 'verdicts'} flipped in ${nextEval.rulesLatencyMs} ms!`
+          : `Switched rules to ${CITIES[nextCity].name} (${nextEval.rulesLatencyMs} ms)`
+      );
     });
   });
+}
+
+function fitVisionFrame() {
+  const stage = document.getElementById('vision-stage');
+  const frame = document.getElementById('vision-frame');
+  const img = document.getElementById('vision-img');
+  if (!stage || !frame || !img || !img.naturalWidth || !img.naturalHeight) return;
+
+  const sw = stage.clientWidth;
+  const sh = stage.clientHeight;
+  if (!sw || !sh) return;
+
+  const imgRatio = img.naturalWidth / img.naturalHeight;
+  const stageRatio = sw / sh;
+
+  if (imgRatio > stageRatio) {
+    frame.style.width = `${sw}px`;
+    frame.style.height = `${Math.round(sw / imgRatio)}px`;
+  } else {
+    frame.style.height = `${sh}px`;
+    frame.style.width = `${Math.round(sh * imgRatio)}px`;
+  }
 }
 
 function renderCanvas() {
   const img = document.getElementById('vision-img');
   if (img.getAttribute('src') !== state.imageUrl) {
     img.src = state.imageUrl;
+  } else {
+    fitVisionFrame();
   }
   document.getElementById('scene-title').textContent = state.sceneTitle;
   document.getElementById('scene-subtitle').textContent = state.sceneSubtitle;
 
   const layer = document.getElementById('overlay-layer');
+  layer.classList.toggle('hidden', !state.showBoxes);
+
   layer.innerHTML = state.evaluation.items
     .map((item, idx) => {
       const [ymin, xmin, ymax, xmax] = item.box || [150, 150, 850, 850];
@@ -99,9 +193,19 @@ function renderCanvas() {
       const height = `${Math.max(6, (ymax - ymin) / 10)}%`;
       const width = `${Math.max(6, (xmax - xmin) / 10)}%`;
       const selected = item.id === state.selectedItemId ? 'selected' : '';
+      const changedCls = state.changedMap[item.id] ? 'changed-flash' : '';
+
+      // Prevent label clipping near top or right edges
+      const labelPos = [
+        ymin < 65 ? 'inside-top' : '',
+        xmin > 660 ? 'align-right' : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+
       return `
         <div
-          class="bbox ${selected}"
+          class="bbox ${selected} ${changedCls}"
           data-item="${item.id}"
           data-bin="${item.bin}"
           style="top:${top};left:${left};width:${width};height:${height};"
@@ -109,7 +213,7 @@ function renderCanvas() {
           tabindex="0"
           aria-label="${item.name}: ${item.binMeta.label}"
         >
-          <span class="bbox-label">
+          <span class="bbox-label ${labelPos}">
             <span class="bbox-dot"></span>
             #${idx + 1} ${item.binMeta.short}
           </span>
@@ -138,7 +242,7 @@ function renderCanvas() {
 function renderVerdicts() {
   const { city, items, summary, rulesLatencyMs } = state.evaluation;
 
-  document.getElementById('item-count-meta').textContent = `${items.length} ITEMS DETECTED`;
+  document.getElementById('item-count-meta').textContent = `${items.length} ${items.length === 1 ? 'ITEM' : 'ITEMS'} DETECTED`;
   document.getElementById('city-banner-name').textContent = city.name;
   document.getElementById('city-banner-auth').textContent = city.authority;
   document.getElementById('city-compost-badge').textContent = city.hasCurbsideCompost
@@ -159,56 +263,72 @@ function renderVerdicts() {
     ? 'Deterministic verifier'
     : 'Live Vision + Rules';
 
-  // Verdict cards
   const list = document.getElementById('verdict-list');
-  list.innerHTML = items
-    .map((item, idx) => {
-      const selected = item.id === state.selectedItemId ? 'selected' : '';
-      const riskBadge =
-        item.contaminationRisk === 'critical'
-          ? `<span class="risk-tag critical">FIRE / HAZARD RISK</span>`
-          : item.contaminationRisk === 'high'
-          ? `<span class="risk-tag high">BATCH CONTAMINATION TRAP</span>`
-          : item.contaminationRisk === 'medium'
-          ? `<span class="risk-tag medium">PREP REQUIRED</span>`
+
+  if (items.length === 0) {
+    list.innerHTML = `
+      <div class="empty-state-card">
+        <strong>No waste or packaging items detected</strong>
+        <span>Try pointing closer to bottles, boxes, food containers, foil, receipts, or electronics — or click a Judge Try-It preset above.</span>
+      </div>
+    `;
+  } else {
+    list.innerHTML = items
+      .map((item, idx) => {
+        const selected = item.id === state.selectedItemId ? 'selected' : '';
+        const diff = state.changedMap[item.id];
+        const diffHtml = diff
+          ? `<span class="diff-badge">FLIPPED: ${diff.from} → ${diff.to}</span>`
+          : '';
+        const riskBadge =
+          item.contaminationRisk === 'critical'
+            ? `<span class="risk-tag critical">FIRE / HAZARD RISK</span>`
+            : item.contaminationRisk === 'high'
+            ? `<span class="risk-tag high">BATCH CONTAMINATION TRAP</span>`
+            : item.contaminationRisk === 'medium'
+            ? `<span class="risk-tag medium">PREP REQUIRED</span>`
+            : '';
+
+        const splitHtml = item.splitParts
+          ? `<div class="split-pills">${item.splitParts
+              .map(
+                (sp) =>
+                  `<span class="split-pill"><strong>${sp.part}</strong> → ${sp.bin.toUpperCase()}</span>`
+              )
+              .join('')}</div>`
           : '';
 
-      const splitHtml = item.splitParts
-        ? `<div class="split-pills">${item.splitParts
-            .map(
-              (sp) =>
-                `<span class="split-pill"><strong>${sp.part}</strong> → ${sp.bin.toUpperCase()}</span>`
-            )
-            .join('')}</div>`
-        : '';
-
-      return `
-        <article class="item-card ${selected}" data-item="${item.id}" data-bin="${item.bin}">
-          <div class="item-top">
-            <div>
-              <div class="item-name">#${idx + 1} · ${item.name}</div>
-              <div class="item-tags">
-                <span class="mono-tag">${item.resinCode || item.materialCategory}</span>
-                <span class="mono-tag">${item.estimatedGrams}g · ${Math.round((item.confidence || 0.92) * 100)}%</span>
-                ${riskBadge}
+        return `
+          <article class="item-card ${selected}" data-item="${item.id}" data-bin="${item.bin}">
+            <div class="item-top">
+              <div>
+                <div class="item-name">#${idx + 1} · ${item.name}</div>
+                <div class="item-tags">
+                  <span class="mono-tag">${item.resinCode || item.materialCategory}</span>
+                  <span class="mono-tag">${item.estimatedGrams}g · ${Math.round((item.confidence || 0.92) * 100)}%</span>
+                  ${riskBadge}
+                  ${diffHtml}
+                </div>
               </div>
+              <span class="bin-badge ${item.bin}">${item.binMeta.label}</span>
             </div>
-            <span class="bin-badge ${item.bin}">${item.binMeta.label}</span>
-          </div>
-          <div class="item-prep">${item.prepAction}</div>
-          ${splitHtml}
-          <div class="item-reason">${item.ruleReason}</div>
-        </article>
-      `;
-    })
-    .join('');
+            <div class="item-prep">${item.prepAction}</div>
+            ${splitHtml}
+            <div class="item-reason">${item.ruleReason}</div>
+          </article>
+        `;
+      })
+      .join('');
 
-  list.querySelectorAll('[data-item]').forEach((card) => {
-    card.addEventListener('click', () => {
-      state.selectedItemId = card.dataset.item;
-      syncSelection();
+    list.querySelectorAll('[data-item]').forEach((card) => {
+      card.addEventListener('click', () => {
+        state.selectedItemId = card.dataset.item;
+        syncSelection();
+      });
     });
-  });
+  }
+
+  renderSessionBar();
 
   // Update Under the Hood Inspector
   document.getElementById('insp-model').textContent = state.visionModel;
@@ -242,19 +362,20 @@ function syncSelection() {
   });
 }
 
+function pulseKpis() {
+  document.querySelectorAll('#impact-strip .kpi-card').forEach((card) => {
+    card.classList.add('pulse');
+    setTimeout(() => card.classList.remove('pulse'), 320);
+  });
+}
+
 function recomputeAndRender({ pulse = false } = {}) {
   state.evaluation = evaluateScan(state.rawItems, state.cityId);
   renderSampleChips();
   renderCityChips();
   renderCanvas();
   renderVerdicts();
-
-  if (pulse) {
-    document.querySelectorAll('#impact-strip .kpi-card').forEach((card) => {
-      card.classList.add('pulse');
-      setTimeout(() => card.classList.remove('pulse'), 320);
-    });
-  }
+  if (pulse) pulseKpis();
 }
 
 async function analyzeImageDataUrl(dataUrl, mimeType, label = 'Uploaded Photo') {
@@ -264,6 +385,8 @@ async function analyzeImageDataUrl(dataUrl, mimeType, label = 'Uploaded Photo') 
   statusEl.textContent = 'Running Gemini Vision spatial scan + Municipal Rules Verifier…';
 
   state.activeSampleId = null;
+  state.changedMap = {};
+  state.lastUploadedPayload = { dataUrl, mimeType, label };
   state.imageUrl = dataUrl;
   state.sceneTitle = label;
   state.sceneSubtitle = 'Analyzing materials, contamination risk & spatial bounding boxes…';
@@ -280,23 +403,34 @@ async function analyzeImageDataUrl(dataUrl, mimeType, label = 'Uploaded Photo') 
       throw new Error(data.error || `HTTP ${resp.status}`);
     }
 
-    state.visionModel = data.model || 'gemini-2.5-flash';
+    state.visionModel = data.model || 'gemini-3.1-flash-lite';
     state.visionLatencyMs = data.visionLatencyMs || 0;
-    state.rawItems = data.items && data.items.length > 0 ? data.items : SAMPLE_SCENES[0].items;
+    state.rawItems = Array.isArray(data.items) ? data.items : [];
     state.sceneSubtitle = data.sceneSummary || `Detected ${state.rawItems.length} items.`;
     state.selectedItemId = state.rawItems[0]?.id || null;
     recomputeAndRender({ pulse: true });
 
+    if (data.mode === 'live-gemini-vision' && state.evaluation.items.length > 0) {
+      state.ledger.scans += 1;
+      state.ledger.divertedGrams += state.evaluation.summary.divertedGrams;
+      state.ledger.co2Grams += state.evaluation.summary.co2AvoidedGrams;
+      saveLedger(state.ledger);
+      renderSessionBar();
+    }
+
     showToast(
       data.mode === 'live-gemini-vision'
-        ? `Live Gemini Vision detected ${state.rawItems.length} items in ${state.visionLatencyMs}ms!`
+        ? state.rawItems.length > 0
+          ? `Live Gemini Vision (${state.visionModel}) found ${state.rawItems.length} items in ${(state.visionLatencyMs / 1000).toFixed(1)}s!`
+          : 'Scan finished — no waste/packaging items detected in this image.'
         : 'Demo fallback ran (add GEMINI_API_KEY in .env.local or Vercel for live photo vision)'
     );
   } catch (err) {
-    showToast(`Vision error: ${err.message}`);
-    // Keep clean demo fallback instead of breaking UI
-    state.sceneSubtitle = `Could not reach /api/analyze (${err.message}). Try a 1-click Judge preset or run with node server.mjs.`;
+    state.rawItems = [];
+    state.selectedItemId = null;
+    state.sceneSubtitle = `Scan failed: ${err.message}. Click "Retry Live Scan" below or pick a Judge preset.`;
     recomputeAndRender();
+    showToast(`Vision error: ${err.message}`);
   } finally {
     overlay.classList.remove('active');
   }
@@ -328,7 +462,6 @@ function compressImageFile(file, maxDim = 1280) {
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      // Fallback to FileReader for unusual formats
       const reader = new FileReader();
       reader.onload = () => resolve({ dataUrl: reader.result, mimeType: file.type || 'image/jpeg' });
       reader.onerror = () => reject(new Error('Could not read image file.'));
@@ -386,13 +519,17 @@ function snapWebcam() {
   canvas.width = video.videoWidth || 1280;
   canvas.height = video.videoHeight || 720;
   canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-  const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
   stopWebcam();
   analyzeImageDataUrl(dataUrl, 'image/jpeg', 'Live Camera Snapshot');
 }
 
 function exportAuditCsv() {
   const { city, items } = state.evaluation;
+  if (items.length === 0) {
+    showToast('No items to export yet.');
+    return;
+  }
   const header = ['Item', 'Material', 'ResinCode', 'City', 'BinVerdict', 'ContaminationRisk', 'WeightGrams', 'CO2eAvoidedGrams', 'PrepAction'];
   const rows = items.map((i) =>
     [
@@ -420,12 +557,38 @@ function exportAuditCsv() {
   showToast(`Exported binlens-audit-${city.id}.csv`);
 }
 
+async function copySummary() {
+  const { city, items, summary } = state.evaluation;
+  const lines = [
+    `BinLens Waste Audit — ${city.name} (${city.authority})`,
+    `Diversion: ${summary.diversionRate}% (${summary.divertedGrams}g) | CO2e Avoided: ${summary.co2AvoidedGrams}g | Contamination Batch Saved: ${summary.batchSavedKg}kg`,
+    '',
+    ...items.map((it, idx) => `${idx + 1}. ${it.name} [${it.binMeta.label}] — ${it.prepAction}`),
+  ];
+  try {
+    await navigator.clipboard.writeText(lines.join('\n'));
+    showToast('Copied audit summary to clipboard!');
+  } catch {
+    showToast('Clipboard unavailable — use Export Audit CSV instead.');
+  }
+}
+
 function setInspectorOpen(open) {
   document.getElementById('inspector-drawer').classList.toggle('open', open);
   document.getElementById('drawer-backdrop').classList.toggle('open', open);
 }
 
+function toggleBoxes() {
+  state.showBoxes = !state.showBoxes;
+  document.getElementById('btn-toggle-boxes').textContent = `Boxes: ${state.showBoxes ? 'ON' : 'OFF'}`;
+  document.getElementById('overlay-layer').classList.toggle('hidden', !state.showBoxes);
+}
+
 function bindEvents() {
+  const img = document.getElementById('vision-img');
+  img.addEventListener('load', fitVisionFrame);
+  window.addEventListener('resize', fitVisionFrame);
+
   const fileInput = document.getElementById('file-input');
   document.getElementById('btn-upload').addEventListener('click', () => fileInput.click());
   fileInput.addEventListener('change', (e) => {
@@ -433,7 +596,6 @@ function bindEvents() {
     fileInput.value = '';
   });
 
-  // Drag & Drop support
   const stage = document.getElementById('vision-stage');
   stage.addEventListener('dragover', (e) => {
     e.preventDefault();
@@ -450,6 +612,14 @@ function bindEvents() {
   document.getElementById('btn-stop-cam').addEventListener('click', stopWebcam);
   document.getElementById('btn-snap').addEventListener('click', snapWebcam);
   document.getElementById('btn-export-csv').addEventListener('click', exportAuditCsv);
+  document.getElementById('btn-copy-summary').addEventListener('click', copySummary);
+  document.getElementById('btn-toggle-boxes').addEventListener('click', toggleBoxes);
+  document.getElementById('btn-retry-scan').addEventListener('click', () => {
+    if (state.lastUploadedPayload) {
+      const { dataUrl, mimeType, label } = state.lastUploadedPayload;
+      analyzeImageDataUrl(dataUrl, mimeType, label);
+    }
+  });
 
   document.getElementById('btn-inspector').addEventListener('click', () => setInspectorOpen(true));
   document.getElementById('btn-close-inspector').addEventListener('click', () => setInspectorOpen(false));
@@ -460,9 +630,10 @@ function bindEvents() {
     if (e.key.toLowerCase() === 'i') {
       const open = document.getElementById('inspector-drawer').classList.contains('open');
       setInspectorOpen(!open);
+    } else if (e.key.toLowerCase() === 'b') {
+      toggleBoxes();
     } else if (e.key === 'Escape') {
       setInspectorOpen(false);
-      stopWebcam();
     }
   });
 }

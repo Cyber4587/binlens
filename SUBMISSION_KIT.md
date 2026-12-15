@@ -20,7 +20,7 @@ Most recycling apps give generic, one-size-fits-all guesses ("plastic = recycle"
 
 ### How we built it
 We engineered a **two-stage hybrid architecture** so AI handles perception while deterministic code enforces local law:
-1. **Stage 1 (`/api/analyze` Vercel Serverless Function):** Calls **Gemini 2.5 Flash** with native `responseSchema` structured JSON output to extract material categories, resin codes, visible grease/residue contamination, weight estimates, and normalized `[ymin, xmin, ymax, xmax]` spatial coordinates—with a 22-second timeout and graceful `DEMO_MODE` fallback.
+1. **Stage 1 (`/api/analyze` Vercel Serverless Function):** Calls **Gemini 3.1 Flash Lite** with native `responseSchema` structured JSON output to extract material categories, resin codes, visible grease/residue contamination, weight estimates, and normalized `[ymin, xmin, ymax, xmax]` spatial coordinates—with a 22-second timeout and graceful `DEMO_MODE` fallback.
 2. **Stage 2 (`src/engine/municipal-rules.js`):** A pure, unit-tested (`node --test`) deterministic verifier covering 6 municipal authorities and EPA WARM CO₂e factors, paired with a zero-dependency ES Module web UI and an **"Under the Hood" ML Inspector Drawer**.
 
 ### Challenges we ran into

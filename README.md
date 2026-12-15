@@ -1,7 +1,7 @@
 # BinLens — Contamination-Proof Recycling Vision & Municipal Rules Engine
 
 > **Arbiter Hacks V1 · Theme Track: Rethinking Waste**
-> Stop *"wishcycling"* contamination before it hits the bin — pairing **Gemini 2.5 Flash Multimodal Vision** (spatial bounding boxes + contamination detection) with a **6-City Deterministic Municipal Rules Verifier** that recalculates bin verdicts, split-item prep fixes, and EPA WARM CO₂e impact in `<1ms`.
+> Stop *"wishcycling"* contamination before it hits the bin — pairing **Gemini 3.1 Flash Lite Multimodal Vision** (spatial bounding boxes + contamination detection) with a **6-City Deterministic Municipal Rules Verifier** that recalculates bin verdicts, split-item prep fixes, and EPA WARM CO₂e impact in `<1ms`.
 
 ## The Waste Problem & Measurable Impact
 Over **25% of residential recycling** is rejected at Materials Recovery Facilities (MRFs) and landfilled due to *"wishcycling"* contamination: greasy pizza boxes ruining paper bales, black plastic trays invisible to near-infrared (NIR) optical sorters, grocery bags tangling mechanical star-screens, and hidden AA/lithium batteries sparking facility fires. Worse, municipal rules conflict sharply across cities—a poly-coated coffee cup is recyclable in Seattle, rejected in NYC, and black plastic is accepted in NYC/Tokyo but rejected in San Francisco, Austin, and London. **BinLens** prevents contamination at the moment of disposal and measures success via four concrete metrics per scan: **Diversion Rate (%)**, **Contamination Batch Weight Saved (kg)**, **Lifecycle CO₂e Avoided (g, EPA WARM factors)**, and exportable **Municipal Audit CSV** logs.
@@ -10,7 +10,7 @@ Over **25% of residential recycling** is rejected at Materials Recovery Faciliti
 
 ```mermaid
 flowchart LR
-  A["Multimodal Input\n(Photo Upload / Live Camera / 1-Click Presets)"] --> B["/api/analyze\nGemini 2.5 Flash Vision\n(Structured JSON Schema + Spatial Boxes)"]
+  A["Multimodal Input\n(Photo Upload / Live Camera / 1-Click Presets)"] --> B["/api/analyze\nGemini 3.1 Flash Lite Vision\n(Structured JSON Schema + Spatial Boxes)"]
   B --> C["Deterministic Municipal Rules Verifier\n(src/engine/municipal-rules.js · 6 Cities)"]
   C --> D["Annotated 16:9 Canvas\n(Interactive Bounding Boxes + Split Fixes)"]
   C --> E["Impact & Audit Engine\n(CO2e Avoided + Batch Risk + CSV Export)"]

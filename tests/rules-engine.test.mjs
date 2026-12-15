@@ -12,16 +12,11 @@ test('Black plastic switches cleanly across cities (SF/London landfill vs NYC/To
     estimatedGrams: 50,
   };
 
-  const sf = evaluateItem(blackTray, 'sf');
-  const nyc = evaluateItem(blackTray, 'nyc');
-  const london = evaluateItem(blackTray, 'london');
-  const tokyo = evaluateItem(blackTray, 'tokyo');
-
-  assert.equal(sf.bin, 'landfill');
-  assert.equal(sf.contaminationRisk, 'high');
-  assert.equal(nyc.bin, 'recycle');
-  assert.equal(london.bin, 'landfill');
-  assert.equal(tokyo.bin, 'recycle');
+  assert.equal(evaluateItem(blackTray, 'sf').bin, 'landfill');
+  assert.equal(evaluateItem(blackTray, 'sf').contaminationRisk, 'high');
+  assert.equal(evaluateItem(blackTray, 'nyc').bin, 'recycle');
+  assert.equal(evaluateItem(blackTray, 'london').bin, 'landfill');
+  assert.equal(evaluateItem(blackTray, 'tokyo').bin, 'recycle');
 });
 
 test('Greasy pizza box triggers split-item fix: SF composts base, London landfills base', () => {
@@ -38,11 +33,8 @@ test('Greasy pizza box triggers split-item fix: SF composts base, London landfil
 
 test('Paper coffee cup is recyclable in Seattle but split/landfill in NYC', () => {
   const cup = SAMPLE_SCENES[1].items[1];
-  const seattle = evaluateItem(cup, 'seattle');
-  const nyc = evaluateItem(cup, 'nyc');
-
-  assert.equal(seattle.bin, 'recycle');
-  assert.equal(nyc.bin, 'split');
+  assert.equal(evaluateItem(cup, 'seattle').bin, 'recycle');
+  assert.equal(evaluateItem(cup, 'nyc').bin, 'split');
 });
 
 test('Batteries always flag CRITICAL MRF fire risk and Drop-Off across every city', () => {
@@ -59,6 +51,41 @@ test('Plastic film bags flag MRF tangler drop-off in US/UK but curbside plastic 
   assert.equal(evaluateItem(bag, 'sf').bin, 'dropoff');
   assert.equal(evaluateItem(bag, 'nyc').bin, 'dropoff');
   assert.equal(evaluateItem(bag, 'tokyo').bin, 'recycle');
+});
+
+test('Tokyo enforces PET cap and label separation split rule', () => {
+  const bottle = {
+    id: 'pet1',
+    name: 'Clear PET Water Bottle',
+    materialCategory: 'plastic_pet',
+    contamination: 'none',
+    estimatedGrams: 25,
+  };
+  assert.equal(evaluateItem(bottle, 'sf').bin, 'recycle');
+  const tokyo = evaluateItem(bottle, 'tokyo');
+  assert.equal(tokyo.bin, 'split');
+  assert.equal(tokyo.splitParts.length, 2);
+});
+
+test('Thermal BPA store receipts are rejected from paper recycling into landfill', () => {
+  const receipt = SAMPLE_SCENES[1].items[2];
+  const res = evaluateItem(receipt, 'sf');
+  assert.equal(res.bin, 'landfill');
+  assert.equal(res.contaminationRisk, 'medium');
+});
+
+test('evaluateScan handles empty detections cleanly with 0% diversion', () => {
+  const report = evaluateScan([], 'sf');
+  assert.equal(report.items.length, 0);
+  assert.equal(report.summary.diversionRate, 0);
+  assert.equal(report.summary.co2AvoidedGrams, 0);
+  assert.equal(report.summary.batchSavedKg, 0);
+});
+
+test('Unknown city ID safely falls back to San Francisco rules without throwing', () => {
+  const report = evaluateScan(SAMPLE_SCENES[0].items, 'nonexistent-city');
+  assert.equal(report.city.id, 'sf');
+  assert.equal(report.items.length, 4);
 });
 
 test('evaluateScan computes valid aggregate CO2e, diversion rate, and sub-5ms latency', () => {

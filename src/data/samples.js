@@ -8,7 +8,7 @@ export const SAMPLE_SCENES = [
     badge: '3 Traps',
     subtitle: 'Classic wishcycling traps: greased cardboard, black plastic, soiled foil & straw.',
     imageUrl: './public/samples/pizza-takeout.jpg',
-    visionModel: 'gemini-2.5-flash (pre-cached demo)',
+    visionModel: 'gemini-3.1-flash-lite (pre-cached demo)',
     visionLatencyMs: 840,
     items: [
       {
@@ -60,7 +60,7 @@ export const SAMPLE_SCENES = [
     badge: 'Fire Risk',
     subtitle: 'Spot hidden MRF battery fire risks, poly-lined coffee cups & BPA thermal receipts.',
     imageUrl: './public/samples/desk-cleanup.jpg',
-    visionModel: 'gemini-2.5-flash (pre-cached demo)',
+    visionModel: 'gemini-3.1-flash-lite (pre-cached demo)',
     visionLatencyMs: 790,
     items: [
       {
@@ -122,7 +122,7 @@ export const SAMPLE_SCENES = [
     badge: 'MRF Tangler',
     subtitle: 'Catch MRF-jamming grocery film bags, unrinsed glass jars, HDPE milk jugs & organics.',
     imageUrl: './public/samples/kitchen-haul.jpg',
-    visionModel: 'gemini-2.5-flash (pre-cached demo)',
+    visionModel: 'gemini-3.1-flash-lite (pre-cached demo)',
     visionLatencyMs: 815,
     items: [
       {
