@@ -1,7 +1,7 @@
 // Vercel Serverless Function (and local Node handler) for Gemini 2.5 Flash Vision
 // Uses native Structured JSON Output (responseSchema) + spatial [ymin, xmin, ymax, xmax] boxes
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
 
 const RESPONSE_SCHEMA = {
   type: 'OBJECT',
@@ -131,12 +131,19 @@ export default async function handler(req, res) {
   }
 
   const cleanBase64 = imageBase64.replace(/^data:[^;]+;base64,/, '');
-  const candidateModels = [...new Set([GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-2.0-flash'])];
+  const candidateModels = [
+    ...new Set([
+      GEMINI_MODEL,
+      'gemini-3.1-flash-lite',
+      'gemini-3.5-flash-lite',
+      'gemini-3.5-flash',
+    ]),
+  ];
   let lastError = 'Vision analysis failed.';
 
   for (const modelName of candidateModels) {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 22000);
+    const timeout = setTimeout(() => controller.abort(), 16000);
     try {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const response = await fetch(endpoint, {
@@ -172,7 +179,7 @@ export default async function handler(req, res) {
       if (!response.ok) {
         const errText = await response.text();
         lastError = `Gemini Vision API error (${response.status} on ${modelName}): ${errText.slice(0, 220)}`;
-        if (response.status === 404 || response.status === 429) continue;
+        if ([404, 429, 500, 503].includes(response.status)) continue;
         res.status(502).json({ error: lastError });
         return;
       }
@@ -210,12 +217,9 @@ export default async function handler(req, res) {
       clearTimeout(timeout);
       const isTimeout = err?.name === 'AbortError';
       lastError = isTimeout
-        ? 'Vision analysis timed out after 22s — please retry or use a smaller photo.'
-        : `Vision analysis failed: ${err?.message || 'Unknown error'}`;
-      if (isTimeout) {
-        res.status(504).json({ error: lastError });
-        return;
-      }
+        ? `Vision model ${modelName} timed out — trying fallback...`
+        : `Vision analysis failed on ${modelName}: ${err?.message || 'Unknown error'}`;
+      continue;
     }
   }
 
