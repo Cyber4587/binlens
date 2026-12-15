@@ -68,7 +68,13 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  const safeRel = path.normalize(urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, ''));
+  const safeRel = path.normalize(
+    urlPath === '/'
+      ? 'index.html'
+      : urlPath === '/favicon.ico'
+      ? 'public/favicon.svg'
+      : urlPath.replace(/^\/+/, '')
+  );
   if (safeRel.startsWith('..')) {
     res.writeHead(403);
     res.end('Forbidden');

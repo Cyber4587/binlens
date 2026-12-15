@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#080D0C"/>
+  <rect x="2" y="2" width="60" height="60" rx="14" stroke="#10B981" stroke-opacity="0.45" stroke-width="2.5"/>
+  <!-- Camera lens corner brackets -->
+  <path d="M12 21V15C12 13.343 13.343 12 15 12H21" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>
+  <path d="M43 12H49C50.657 12 52 13.343 52 15V21" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>
+  <path d="M52 43V49C52 50.657 50.657 52 49 52H43" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>
+  <path d="M21 52H15C13.343 52 12 50.657 12 49V43" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>
+  <!-- Centered recycling emblem -->
+  <g transform="translate(17, 17) scale(1.25)" stroke="#10B981" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"/>
+    <path d="M11 19h8.2a1.8 1.8 0 0 0 1.55-.89 1.78 1.78 0 0 0 0-1.78l-1.1-1.91"/>
+    <path d="m14 16-3 3 3 3"/>
+    <path d="M8.293 13.596 7.196 9.5 3.1 10.598"/>
+    <path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843"/>
+    <path d="m13.378 9.633 4.096 1.098 1.097-4.096"/>
+  </g>
+</svg>
