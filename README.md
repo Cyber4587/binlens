@@ -1,6 +1,6 @@
 # BinLens — Contamination-Proof Recycling Vision & Municipal Rules Engine
 
-> **Arbiter Hacks V1 · Theme Track: Rethinking Waste**
+> **Live Demo:** [https://binlens.vercel.app](https://binlens.vercel.app) · **Arbiter Hacks V1 · Theme Track: Rethinking Waste**
 > Stop *"wishcycling"* contamination before it hits the bin — pairing **Gemini 3.1 Flash Lite Multimodal Vision** (spatial bounding boxes + contamination detection) with a **6-City Deterministic Municipal Rules Verifier** that recalculates bin verdicts, split-item prep fixes, and EPA WARM CO₂e impact in `<1ms`.
 
 ## The Waste Problem & Measurable Impact
@@ -11,7 +11,7 @@ Over **25% of residential recycling** is rejected at Materials Recovery Faciliti
 ```mermaid
 flowchart LR
   A["Multimodal Input\n(Photo Upload / Live Camera / 1-Click Presets)"] --> B["/api/analyze\nGemini 3.1 Flash Lite Vision\n(Structured JSON Schema + Spatial Boxes)"]
-  B --> C["Deterministic Municipal Rules Verifier\n(src/engine/municipal-rules.js · 6 Cities)"]
+  B --> C["Deterministic Municipal Rules Verifier\n(web/engine/municipal-rules.js · 6 Cities + Custom)"]
   C --> D["Annotated 16:9 Canvas\n(Interactive Bounding Boxes + Split Fixes)"]
   C --> E["Impact & Audit Engine\n(CO2e Avoided + Batch Risk + CSV Export)"]
   C --> F["Under the Hood ML Inspector\n(Live Latency + Raw JSON Telemetry)"]
