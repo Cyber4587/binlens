@@ -1,0 +1,14 @@
+{
+  "name": "binlens",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "BinLens — Contamination-Proof Recycling Vision & Live Municipal Rules Engine (Arbiter Hacks V1)",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

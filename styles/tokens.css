@@ -1,0 +1,49 @@
+/* BinLens Design Tokens — Tactile Environmental Telemetry Studio */
+:root {
+  /* Surfaces */
+  --bg: #080d0c;
+  --surface: #101715;
+  --surface-elevated: #16201d;
+  --surface-hover: #1d2a26;
+  --border: rgba(236, 250, 244, 0.09);
+  --border-strong: rgba(236, 250, 244, 0.18);
+
+  /* Typography */
+  --text-primary: #f1f7f4;
+  --text-secondary: #9bb0a7;
+  --text-muted: #667b72;
+
+  /* Brand Accent */
+  --brand: #10b981;
+  --brand-soft: rgba(16, 185, 129, 0.15);
+  --brand-contrast: #06130e;
+
+  /* Functional Municipal Bin Colors */
+  --bin-recycle: #38bdf8;
+  --bin-recycle-soft: rgba(56, 189, 248, 0.16);
+
+  --bin-compost: #10b981;
+  --bin-compost-soft: rgba(16, 185, 129, 0.16);
+
+  --bin-split: #f59e0b;
+  --bin-split-soft: rgba(245, 158, 11, 0.16);
+
+  --bin-landfill: #94a3b8;
+  --bin-landfill-soft: rgba(148, 163, 184, 0.16);
+
+  --bin-dropoff: #f43f5e;
+  --bin-dropoff-soft: rgba(244, 63, 94, 0.17);
+
+  /* Fonts */
+  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Radii & Motion */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 160ms;
+  --dur-med: 240ms;
+}

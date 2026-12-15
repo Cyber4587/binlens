@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BinLens — Contamination-Proof Recycling Vision &amp; Municipal Rules Engine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/app.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5" />
+            <path d="M11 19h8.2a1.8 1.8 0 0 0 1.55-.89 1.78 1.78 0 0 0 0-1.78l-1.1-1.91" />
+            <path d="m14 16-3 3 3 3" />
+            <path d="M8.293 13.596 7.196 9.5 3.1 10.598" />
+            <path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843" />
+            <path d="m13.378 9.633 4.096 1.098 1.097-4.096" />
+          </svg>
+        </div>
+        <div>
+          <h1>
+            BinLens
+            <span class="pill-tag">RETHINKING WASTE</span>
+          </h1>
+          <div class="brand-sub">Spatial Contamination Vision + 6-City Deterministic Municipal Rules Engine</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-export-csv" class="btn" title="Export full sorting & CO2e audit as CSV">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          Export Audit CSV
+        </button>
+        <button id="btn-inspector" class="btn btn-ghost" title="Inspect ML pipeline, rules latency & raw JSON (I)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 18 22 12 16 6" />
+            <polyline points="8 6 2 12 8 18" />
+          </svg>
+          Under the Hood
+        </button>
+      </div>
+    </header>
+
+    <!-- 1-Click Judge Mode Presets + Live 6-City Switcher -->
+    <section class="control-strip" aria-label="Judge Demo Scenarios and City Switcher">
+      <div class="strip-group">
+        <span class="strip-label">Judge Try-It:</span>
+        <div id="sample-chips" class="strip-group"></div>
+      </div>
+      <div class="strip-group">
+        <span class="strip-label">Municipal Rules (Live 60fps):</span>
+        <div id="city-chips" class="strip-group"></div>
+      </div>
+    </section>
+
+    <!-- Main 2-Column Workspace -->
+    <main class="workspace-grid">
+      <!-- Left: Annotated Vision Canvas + Impact KPIs -->
+      <section class="panel" aria-label="Annotated Waste Vision Canvas">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title" id="scene-title">Pizza &amp; Takeout Traps</h2>
+            <div class="panel-meta" id="scene-subtitle">Click any bounding box or switch cities above to watch verdicts recalculate live.</div>
+          </div>
+          <div class="strip-group">
+            <input id="file-input" type="file" accept="image/*" hidden />
+            <button id="btn-upload" class="btn btn-primary">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              Upload Photo
+            </button>
+            <button id="btn-webcam" class="btn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+                <circle cx="12" cy="13" r="3" />
+              </svg>
+              Live Camera
+            </button>
+          </div>
+        </div>
+
+        <div id="vision-stage" class="vision-stage" title="Drop any photo of waste/packaging here to analyze">
+          <img id="vision-img" class="vision-img" src="./public/samples/pizza-takeout.jpg" alt="Waste items analyzed by BinLens" />
+          <video id="webcam-video" class="webcam-video" autoplay playsinline muted></video>
+          <div id="overlay-layer" class="overlay-layer"></div>
+
+          <div class="webcam-bar">
+            <button id="btn-snap" class="btn btn-primary">Snap &amp; Analyze</button>
+            <button id="btn-stop-cam" class="btn">Cancel</button>
+          </div>
+
+          <div id="scan-overlay" class="scan-overlay">
+            <div class="scan-line"></div>
+            <div id="scan-status" class="scan-status-pill">Running Gemini Vision + Municipal Rules Verifier…</div>
+          </div>
+        </div>
+
+        <div class="impact-strip" id="impact-strip">
+          <div class="kpi-card">
+            <div class="kpi-label">Diversion Rate</div>
+            <div id="kpi-diversion" class="kpi-val emerald">82%</div>
+            <div id="kpi-grams" class="kpi-sub">280g kept out of landfill</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Contamination Prevented</div>
+            <div id="kpi-batch" class="kpi-val amber">30.2 kg</div>
+            <div id="kpi-alerts" class="kpi-sub">2 high-risk traps caught</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">CO₂e Avoided</div>
+            <div id="kpi-co2" class="kpi-val sky">455 g</div>
+            <div class="kpi-sub">EPA WARM lifecycle model</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Rules Engine Speed</div>
+            <div id="kpi-latency" class="kpi-val emerald">0.24 ms</div>
+            <div id="kpi-mode" class="kpi-sub">Deterministic verifier</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Municipal Sorting Verdicts & Split-Item Prep Fixes -->
+      <section class="panel" aria-label="Municipal Sorting Verdicts">
+        <div class="panel-header">
+          <h2 class="panel-title">Item Verdicts &amp; Prep Fixes</h2>
+          <span class="panel-meta" id="item-count-meta">4 ITEMS DETECTED</span>
+        </div>
+
+        <div class="city-banner">
+          <div>
+            <div class="city-banner-name" id="city-banner-name">San Francisco, CA</div>
+            <div class="city-banner-auth" id="city-banner-auth">Recology SF · Fantastic 3</div>
+          </div>
+          <span class="pill-tag" id="city-compost-badge">CURBSIDE COMPOST</span>
+        </div>
+
+        <div id="verdict-list" class="verdict-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Under the Hood · ML & Municipal Rules Inspector Drawer -->
+  <div id="drawer-backdrop" class="drawer-backdrop"></div>
+  <aside id="inspector-drawer" class="inspector-drawer" aria-label="Under the Hood Technical Inspector">
+    <div class="panel-header">
+      <h2 class="panel-title">Under the Hood · ML &amp; Rules Inspector</h2>
+      <button id="btn-close-inspector" class="btn btn-ghost">Close</button>
+    </div>
+
+    <div class="impact-strip" style="grid-template-columns: 1fr 1fr; margin-top: 0;">
+      <div class="kpi-card">
+        <div class="kpi-label">Vision Model</div>
+        <div id="insp-model" class="kpi-sub" style="color: var(--text-primary); font-family: var(--font-mono); margin-top: 5px;">gemini-2.5-flash</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Pipeline Latency</div>
+        <div id="insp-latency" class="kpi-val emerald" style="font-size: 1rem;">840ms + 0.2ms</div>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <div class="panel-meta">TWO-STAGE HYBRID ARCHITECTURE</div>
+      <div class="arch-node">
+        <strong>1. MULTIMODAL VISION (/api/analyze · Gemini 2.5 Flash)</strong>
+        Native JSON Schema structured output extracting material resin codes, visible contamination, weight estimates &amp; normalized [ymin, xmin, ymax, xmax] coordinates.
+      </div>
+      <div class="arch-node">
+        <strong>2. DETERMINISTIC MUNICIPAL VERIFIER (src/engine/municipal-rules.js)</strong>
+        Zero-hallucination 6-city MRF rule matrix (NIR black-plastic rejection, MRF film tanglers, battery fire hazards, split-item cardboard fixes &amp; EPA WARM CO₂e math).
+      </div>
+    </div>
+
+    <div>
+      <div class="panel-meta" style="margin-bottom: 6px;">ANTI-WRAPPER MOATS VERIFIED</div>
+      <div class="moat-grid">
+        <span class="moat-pill">Live Camera + Upload</span>
+        <span class="moat-pill">Spatial Bounding Boxes</span>
+        <span class="moat-pill">60fps City Rules Verifier</span>
+        <span class="moat-pill">CSV Audit Export</span>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel-meta" style="margin-bottom: 6px;">LIVE STRUCTURED JSON PAYLOAD</div>
+      <pre id="insp-json" class="code-block"></pre>
+    </div>
+  </aside>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
